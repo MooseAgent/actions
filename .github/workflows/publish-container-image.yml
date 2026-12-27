@@ -12,6 +12,7 @@ on:
         type: string
 
 permissions: {}
+cache-mode: none
 
 jobs:
   image:

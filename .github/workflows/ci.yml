@@ -6,6 +6,7 @@ on:
     branches: [main]
 
 permissions: {}
+cache-mode: none
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
@@ -31,6 +32,7 @@ jobs:
     name: Sample project
     permissions:
       contents: read
+    cache-mode: write
     uses: $/.github/workflows/build-rust-container-image.yml
     with:
       path: tests/app

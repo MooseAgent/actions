@@ -11,6 +11,7 @@ on:
         value: ${{ jobs.tag.outputs.version }}
 
 permissions: {}
+cache-mode: none
 
 jobs:
   tag:

@@ -13,6 +13,7 @@ on:
         type: string
 
 permissions: {}
+cache-mode: none
 
 env:
   CACHE: /tmp/build-cache
@@ -23,6 +24,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    cache-mode: ${{ github.event_name == 'push' && 'none' || 'read' }}
     defaults:
       run:
         working-directory: ${{ inputs.path }}
@@ -42,7 +44,7 @@ jobs:
       - name: Set up scripts
         uses: $/setup-scripts
       - name: Restore dependency cache
-        if: true
+        if: github.event_name != 'push'
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CACHE }}
@@ -50,7 +52,7 @@ jobs:
           # Other dependencies: Cargo takes what still fits from last cache, compiles the rest.
           restore-keys: container-image-${{ matrix.arch }}-
       - name: Build container image
-        run: build-container-image ${{ 'check' }}
+        run: build-container-image ${{ github.event_name == 'push' && 'release' || 'check' }}
       - name: Check version
         run: docker run --rm app --version | grep --fixed-strings "$(print-version)"
       - name: Run smoke test
@@ -67,12 +69,13 @@ jobs:
 
   dependencies:
     name: Dependency cache (${{ matrix.arch }})
-    if: false
+    if: github.event_name == 'push'
     # Cache is only speed: failure here must not stop release.
     continue-on-error: true
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    cache-mode: write
     defaults:
       run:
         working-directory: ${{ inputs.path }}
