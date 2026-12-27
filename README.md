@@ -43,6 +43,7 @@ A project keeps its checks in `.github/workflows/checks.yml`, which runs on `wor
     name: Image
     permissions:
       contents: read
+    cache-mode: write
     uses: BTreeMap/actions/.github/workflows/build-rust-container-image.yml@main
 ```
 
@@ -58,6 +59,7 @@ on:
   workflow_dispatch:
 
 permissions: {}
+cache-mode: none
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
@@ -75,6 +77,7 @@ jobs:
     name: Checks
     permissions:
       contents: read
+    cache-mode: write
     uses: $/.github/workflows/checks.yml
 
   publish:
@@ -98,6 +101,7 @@ on:
   workflow_dispatch:
 
 permissions: {}
+cache-mode: none
 
 jobs:
   tags:
@@ -118,6 +122,6 @@ The image build also expects three things from the project; [tests/app](tests/ap
 
 No job both runs project code and has write access. Images and binaries are built and tested in jobs that can only read the repository. The jobs that publish receive them as files and do not execute them. The registry and the repository are written by separate jobs.
 
-A published image is compiled from source and reads no cache. Pull requests start from dependencies that `main` compiled, and leave out link-time optimization, so their images are built faster and are never published. On `main`, the smoke test and the end-to-end tests run on the same image that is then published.
+Images are built from dependencies that `main` compiled earlier, and from source where these have changed. A pull request cannot write to the caches of `main`, and on `main` only jobs with `cache-mode: write` can. Pull requests leave out link-time optimization, so their images are built faster and are never published. On `main`, the smoke test and the end-to-end tests run on the same image that is then published.
 
 [AGENTS.md](AGENTS.md) has the rules for changes to this repository.

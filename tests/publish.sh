@@ -95,3 +95,5 @@ export-build-cache >"$work/log" 2>&1
 is "dependencies are exported" "$(cat "$CACHE/compiled")" "$(print-version)"
 build-container-image check >"$work/log" 2>&1
 is "check build starts from them" "$(docker run --rm app)" "app $(print-version), lto off, started from $(print-version)"
+build-container-image release >"$work/log" 2>&1
+is "release build too" "$(docker run --rm app)" "app $(print-version), lto on, started from $(print-version)"

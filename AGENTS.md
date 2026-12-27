@@ -31,9 +31,11 @@ Rules below follow from these. Case without rule: derive it.
 
 ## Caches
 
-- Release build reads none. Cache is written on `main` only, for pull requests and tests.
-- `build-cache`: compiled dependencies out of Docker mount, one copy per platform and `Cargo.lock`. `docker build --no-cache` empties the mount, so export runs without it.
-- Cache lost or broken = slow, never wrong.
+- Image build starts from newest cache of its kind, `release` or `check` (no link-time optimization), and compiles what changed. Cargo compares compiler, flags and versions: old cache = slower, never wrong.
+- Job `dependencies` writes them, on `main`, once per key, all from source: old versions do not pile up.
+- GitHub knows no rights per key: job that may save one cache may save any, release cache too. So `cache-mode: none` at top level, `read` in job that restores, `write` only in job that saves. Never `write` in job that runs npm packages.
+- Something malicious was among dependencies or actions: delete all caches of project (`gh cache delete --all`), then merge fix. Else next release starts from what it left there.
+- Dependencies come out of Docker mount. `docker build --no-cache` empties it: export runs without that flag.
 
 ## Names
 
