@@ -49,6 +49,8 @@ jobs:
           key: &key container-image-${{ matrix.arch }}-${{ hashFiles('**/Dockerfile', '**/Cargo.lock', '**/Cargo.toml', '**/rust-toolchain.toml') }}
       - name: Build container image
         run: build-container-image ${{ github.event_name == 'push' && 'release' || 'check' }}
+      - name: Check version
+        run: docker run --rm app --version | grep --fixed-strings "$(print-version)"
       - name: Run smoke test
         run: .github/smoke-test.sh app
       - name: Export image and binary

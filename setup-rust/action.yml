@@ -13,6 +13,7 @@ runs:
     - name: Install toolchain
       run: |
         rustup toolchain install
+        echo CARGO_TERM_COLOR=always >> "$GITHUB_ENV"
         # Backtraces keep file and line. Compiled dependencies shrink.
         echo CARGO_PROFILE_DEV_DEBUG=line-tables-only >> "$GITHUB_ENV"
       shell: bash
@@ -21,4 +22,4 @@ runs:
       with:
         shared-key: ${{ inputs.cache }}
         cache-bin: false
-        save-if: ${{ github.event_name == 'push' && inputs.save-cache == 'true' }}
+        save-if: ${{ github.ref == 'refs/heads/main' && inputs.save-cache == 'true' }}

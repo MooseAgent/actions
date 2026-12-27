@@ -111,7 +111,7 @@ jobs:
 The image build also expects three things from the project; [tests/app](tests/app) is a small example.
 
 - The `Dockerfile` has the binary as its entrypoint and an empty stage `FROM scratch AS build-cache`. The step that runs Cargo mounts `/app/target` with `--mount=type=cache,target=/app/target,from=build-cache`.
-- That step also takes the build arguments `BUILD_VERSION`, `CARGO_PROFILE_RELEASE_LTO` and `CARGO_PROFILE_RELEASE_CODEGEN_UNITS`. The first is the version, which the program can report.
+- That step also takes the build arguments `BUILD_VERSION`, `CARGO_PROFILE_RELEASE_LTO` and `CARGO_PROFILE_RELEASE_CODEGEN_UNITS`. The first is the version, and the binary prints it with `--version`.
 - `.github/smoke-test.sh` starts the image named by its argument and uses it.
 
 ## Security

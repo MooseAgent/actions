@@ -5,4 +5,6 @@ mkdir -p "$1"
 binary=$(docker image inspect --format '{{index .Config.Entrypoint 0}}' app)
 arch=$(docker image inspect --format '{{.Architecture}}' app)
 docker save app --output "$1/image.tar"
-docker cp "$(docker create app)":"$binary" "$1/${binary#/}-linux-$arch"
+container=$(docker create app)
+docker cp "$container:$binary" "$1/${binary#/}-linux-$arch"
+docker rm "$container" >/dev/null
