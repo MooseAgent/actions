@@ -2,10 +2,11 @@
 # export-build-cache: copies what last build-container-image compiled to $CACHE. Docker dropped it: no $CACHE.
 set -euo pipefail
 # --no-cache would empty the mount. New argument makes step run again.
+# locked: Docker may still measure size of mount. Wait, else it hands out new, empty one.
 docker buildx build --progress plain --build-arg "NOW=$(date +%s%N)" --output "$CACHE" - <<'D'
 FROM busybox AS copy
 ARG NOW
-RUN --mount=type=cache,target=/app/target cp -a /app/target /out
+RUN --mount=type=cache,target=/app/target,sharing=locked cp -a /app/target /out
 FROM scratch
 COPY --from=copy /out /
 D
