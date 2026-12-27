@@ -35,7 +35,7 @@ Rules below follow from these. Case without rule: derive it.
 Two questions per cache. Who could have written it: trust. Does it fit: speed.
 
 - Trust: `main` above every pull request, pull requests unrelated to each other. Cache has level of least trusted job that could have written it. Job restores only its own level or higher. So nothing from pull request reaches an image. GitHub enforces this per branch; names enforce nothing.
-- Fit: platform and flags. Cargo compares compiler, flags, features and version of every crate, compiles what differs: wrong cache = slow, never wrong result. (Not compared: C compiler of base image. C code from older one stays until key changes.) So one name per kind of build, and job starts from newest cache of its kind.
+- Fit: platform and flags. Cargo compares compiler, flags, features and version of every crate, compiles what differs: wrong cache = slow, never wrong result. So one name per kind of build, and job starts from newest cache of its kind.
 - Kinds: `container-image-release`, `container-image-check` (no link-time optimization), `tests`. Written on `main` only. Pull request saves nothing: gains little, pushes caches of `main` out of the 10 GB.
 - `build-rust-dependency-cache` compiles everything from source for each new key: old versions do not pile up. Beside the checks, never among them: nothing waits for it.
 - Accepted exception: on `main`, test jobs run more code than release (crates only tests use), and GitHub has no rights per name, so they could write release cache. Keep it small: `cache-mode: none` at top level, `read` where job restores, `write` only where it saves, never in job that runs npm packages. Literal value: GitHub takes no expression there.

@@ -22,4 +22,4 @@ runs:
       with:
         shared-key: ${{ inputs.cache }}
         cache-bin: false
-        save-if: ${{ github.ref == 'refs/heads/main' && inputs.save-cache == 'true' }}
+        save-if: 'true'
