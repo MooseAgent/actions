@@ -7,22 +7,28 @@ on:
 permissions: {}
 
 jobs:
-  rule:
-    name: Release without a tag
-    runs-on: ubuntu-26.04
+  version:
+    name: Version
     permissions:
       contents: write
-    steps:
-      - run: |
-          r="repos/$GITHUB_REPOSITORY/releases"
-          echo "--- published at once, target = this commit"
-          gh api "$r" -f "tag_name=direct-$GITHUB_SHA" -f "target_commitish=$GITHUB_SHA" -F prerelease=true --jq '"RESULT allowed \(.tag_name)"' || echo "RESULT refused"
-          echo "--- draft first, target = this commit"
-          id=$(gh api "$r" -f "tag_name=draft-$GITHUB_SHA" -f "target_commitish=$GITHUB_SHA" -F prerelease=true -F draft=true --jq .id) && echo "draft $id made" || echo "RESULT refused to make draft"
-          [ -z "$id" ] || gh api -X PATCH "$r/$id" -F draft=false --jq '"RESULT allowed \(.tag_name)"' || echo "RESULT refused to publish draft"
-          echo "--- as gh does it"
-          echo test > file
-          gh release create "gh-$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title test --notes test file && echo "RESULT allowed" || echo "RESULT refused"
-          gh api "$r" --jq '.[]|[.tag_name,.draft,.prerelease,.immutable]|@tsv'
-        env:
-          GH_TOKEN: ${{ github.token }}
+    uses: $/.github/workflows/version.yml
+  image:
+    name: Image
+    permissions:
+      contents: read
+    uses: $/.github/workflows/image.yml
+  check:
+    name: Image check
+    needs: image
+    permissions:
+      contents: read
+    uses: $/.github/workflows/image-check.yml
+  publish:
+    name: Publish
+    needs: [version, image]
+    permissions:
+      contents: write
+      packages: write
+    uses: $/.github/workflows/publish.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
