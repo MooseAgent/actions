@@ -42,13 +42,13 @@ jobs:
       - name: Set up scripts
         uses: $/setup-scripts
       - name: Restore dependency cache
-        if: github.event_name != 'push'
+        if: true
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CACHE }}
           key: &key container-image-${{ matrix.arch }}-${{ hashFiles('**/Dockerfile', '**/Cargo.lock', '**/Cargo.toml', '**/rust-toolchain.toml') }}
       - name: Build container image
-        run: build-container-image ${{ github.event_name == 'push' && 'release' || 'check' }}
+        run: build-container-image ${{ 'check' }}
       - name: Check version
         run: docker run --rm app --version | grep --fixed-strings "$(print-version)"
       - name: Run smoke test
@@ -65,7 +65,7 @@ jobs:
 
   dependencies:
     name: Dependency cache (${{ matrix.arch }})
-    if: github.event_name == 'push'
+    if: false
     # Cache is only speed: failure here must not stop release.
     continue-on-error: true
     runs-on: ${{ matrix.runner }}
