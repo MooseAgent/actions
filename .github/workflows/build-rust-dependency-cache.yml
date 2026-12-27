@@ -1,0 +1,68 @@
+name: Build Rust dependency cache
+
+# On push to main: compiles dependencies of container image and saves them for later builds.
+# Beside the checks, not among them: nothing waits for it.
+# Always from source. From last cache, old versions would pile up.
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: Directory of the project.
+        default: .
+        type: string
+
+permissions: {}
+cache-mode: write
+
+env:
+  CACHE: /tmp/build-cache
+
+jobs:
+  cache:
+    name: ${{ matrix.build }}, ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    # Cache is only speed: without it, run is still good.
+    continue-on-error: true
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.path }}
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [release, check]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Look up cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CACHE }}
+          # Same as in build-rust-container-image.
+          key: container-image-${{ matrix.build }}-${{ matrix.arch }}-${{ hashFiles('**/Dockerfile', '**/Cargo.lock', '**/Cargo.toml', '**/rust-toolchain.toml') }}
+          lookup-only: true
+      - name: Set up scripts
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: $/setup-scripts
+      - name: Compile dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          build-container-image ${{ matrix.build }}
+          export-build-cache
+      - name: Save cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CACHE }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}

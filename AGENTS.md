@@ -19,6 +19,7 @@ Rules below follow from these. Case without rule: derive it.
 - Top level `permissions: {}`. Job gets the one right it needs. `create`, `publish`, `update` = write; everything else read.
 - Job with write token: `$/setup-scripts`, official `actions/*`, tools of runner. No checkout of project except `print-version` (reads two files, runs nothing).
 - Values from project reach shell through `env`, never `${{ }}` inside `run`.
+- No `pull_request_target`: gives rights of `main` to code of anyone.
 - Official `actions/*` and `Swatinem/rust-cache` = major version tag. Any other third party = no, or pinned by commit hash, read-only job.
 
 ## Version and tags
@@ -31,10 +32,14 @@ Rules below follow from these. Case without rule: derive it.
 
 ## Caches
 
-- Image build starts from newest cache of its kind, `release` or `check` (no link-time optimization), and compiles what changed. Cargo compares compiler, flags and versions: old cache = slower, never wrong.
-- Job `dependencies` writes them, on `main`, once per key, all from source: old versions do not pile up.
-- GitHub knows no rights per key: job that may save one cache may save any, release cache too. So `cache-mode: none` at top level, `read` in job that restores, `write` only in job that saves. Never `write` in job that runs npm packages.
-- Something malicious was among dependencies or actions: delete all caches of project (`gh cache delete --all`), then merge fix. Else next release starts from what it left there.
+Two questions per cache. Who could have written it: trust. Does it fit: speed.
+
+- Trust: `main` above every pull request, pull requests unrelated to each other. Cache has level of least trusted job that could have written it. Job restores only its own level or higher. So nothing from pull request reaches an image. GitHub enforces this per branch; names enforce nothing.
+- Fit: platform and flags. Cargo compares compiler, flags, features and version of every crate, compiles what differs: wrong cache = slow, never wrong result. So one name per kind of build, and job starts from newest cache of its kind.
+- Kinds: `container-image-release`, `container-image-check` (no link-time optimization), `tests`. Written on `main` only. Pull request saves nothing: gains little, pushes caches of `main` out of the 10 GB.
+- `build-rust-dependency-cache` compiles everything from source for each new key: old versions do not pile up. Beside the checks, never among them: nothing waits for it.
+- Accepted exception: on `main`, test jobs run more code than release (crates only tests use), and GitHub has no rights per name, so they could write release cache. Keep it small: `cache-mode: none` at top level, `read` where job restores, `write` only where it saves, never in job that runs npm packages. Literal value: GitHub takes no expression there.
+- Crate or action turned out malicious: delete all caches of project (`gh cache delete --all`), then merge fix. Else next release starts from what it left.
 - Dependencies come out of Docker mount. `docker build --no-cache` empties it: export runs without that flag.
 
 ## Names

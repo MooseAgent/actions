@@ -7,13 +7,14 @@ Shared GitHub Actions for BTreeMap projects. They check pull requests, build con
 | [`setup-rust`](setup-rust/action.yml) | Install the toolchain in `rust-toolchain.toml` and restore compiled dependencies |
 | [`verify-npm-project`](verify-npm-project/action.yml) | Install an npm project and run its `verify` script |
 | [`build-rust-container-image.yml`](.github/workflows/build-rust-container-image.yml) | Build the image for amd64 and arm64, and run the project's smoke test on both |
+| [`build-rust-dependency-cache.yml`](.github/workflows/build-rust-dependency-cache.yml) | Compile the dependencies of the image once, for later builds |
 | [`create-version-tag.yml`](.github/workflows/create-version-tag.yml) | Give the commit a version and a Git tag |
 | [`publish-container-image.yml`](.github/workflows/publish-container-image.yml) | Push the image, create the GitHub release and update the image tags |
 | [`update-container-image-tags.yml`](.github/workflows/update-container-image-tags.yml) | Point `latest`, `stable` and the version tags at the right images |
 
 The first two are actions, used as a step. The others are reusable workflows, used as a job.
 
-Every name is a verb and an object. `setup`, `verify` and `build` need read access only. `create`, `publish` and `update` write, and run no code from the project.
+Every name is a verb and an object. `setup`, `verify` and `build` run code of the project and can only read the repository. `create`, `publish` and `update` write, and run no code of the project.
 
 ## Versions and releases
 
@@ -43,7 +44,7 @@ A project keeps its checks in `.github/workflows/checks.yml`, which runs on `wor
     name: Image
     permissions:
       contents: read
-    cache-mode: write
+    cache-mode: read
     uses: BTreeMap/actions/.github/workflows/build-rust-container-image.yml@main
 ```
 
@@ -79,6 +80,14 @@ jobs:
       contents: read
     cache-mode: write
     uses: $/.github/workflows/checks.yml
+
+  dependencies:
+    name: Dependency cache
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    cache-mode: write
+    uses: BTreeMap/actions/.github/workflows/build-rust-dependency-cache.yml@main
 
   publish:
     name: Publish
