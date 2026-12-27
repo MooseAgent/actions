@@ -124,10 +124,3 @@ jobs:
       - name: Show server log
         if: always()
         run: docker logs lynx
-
-  dependencies:
-    name: Dependency cache
-    permissions:
-      contents: read
-    cache-mode: write
-    uses: $/.github/workflows/build-rust-dependency-cache.yml

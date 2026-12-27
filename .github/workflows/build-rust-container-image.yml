@@ -18,7 +18,7 @@ cache-mode: read
 
 env:
   CACHE: /tmp/build-cache
-  BUILD: ${{ github.event_name == 'push' && 'release' || 'check' }}
+  BUILD: check
 
 jobs:
   image:
