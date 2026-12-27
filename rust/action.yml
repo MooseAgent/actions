@@ -1,0 +1,24 @@
+name: Rust
+description: Install the toolchain from rust-toolchain.toml and restore compiled dependencies.
+inputs:
+  cache:
+    description: Name of the dependency cache. Jobs with the same compiler flags share one.
+    default: tests
+  save:
+    description: Set to false when another job saves the same cache.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Install toolchain
+      run: |
+        rustup toolchain install
+        # Backtraces keep file and line. Compiled dependencies shrink.
+        echo CARGO_PROFILE_DEV_DEBUG=line-tables-only >> "$GITHUB_ENV"
+      shell: bash
+    - name: Restore dependency cache
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: ${{ inputs.cache }}
+        cache-bin: false
+        save-if: ${{ github.event_name == 'push' && inputs.save == 'true' }}

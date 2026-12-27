@@ -1,0 +1,9 @@
+name: Scripts
+description: Add the release scripts to PATH and set IMAGE to the repository's container image.
+runs:
+  using: composite
+  steps:
+    - run: |
+        echo "$GITHUB_ACTION_PATH" >> "$GITHUB_PATH"
+        echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      shell: bash

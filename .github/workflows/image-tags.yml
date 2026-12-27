@@ -1,0 +1,32 @@
+name: Image tags
+
+# Points latest, stable, x, x.y and x.y.z at versions on Releases page. Builds nothing.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  update:
+    name: Update
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    # One at a time, none dropped: last run sees last change.
+    concurrency:
+      group: image-tags
+      queue: max
+    steps:
+      - name: Set up scripts
+        uses: $/scripts
+      - name: Log in to GitHub Container Registry
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Update image tags
+        run: update-image-tags
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

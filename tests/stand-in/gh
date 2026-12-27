@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Stand-in for gh: Releases page is file $RELEASES. Knows only what scripts ask.
+set -euo pipefail
+case "$1 $2" in
+"release view") jq -e --arg tag "$3" 'any(.tag_name == $tag)' "$RELEASES" >/dev/null ;;
+"release list") jq -r 'map(select(.prerelease or .draft | not)) | sort_by(.created_at) | last | .tag_name // empty' "$RELEASES" ;;
+"release create")
+  echo "gh $*" >>"$RELEASES.log"
+  jq --arg tag "$3" --arg at "$CREATED_AT" '. + [{tag_name: $tag, created_at: $at, prerelease: true, draft: false}]' \
+    "$RELEASES" >"$RELEASES.new"
+  mv "$RELEASES.new" "$RELEASES" ;;
+"api --paginate") jq '[.]' "$RELEASES" ;;
+*) echo "stand-in for gh does not know: $*" >&2; exit 1 ;;
+esac

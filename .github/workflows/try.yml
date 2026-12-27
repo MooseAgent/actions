@@ -1,0 +1,45 @@
+name: Try
+
+on:
+  push:
+    branches: [try]
+
+permissions: {}
+
+jobs:
+  rule:
+    name: May token tag a commit whose workflow files differ from main?
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/rule-$GITHUB_SHA" -f "sha=$GITHUB_SHA" && echo "RESULT allowed" || echo "RESULT refused"
+          df -h / | tail -1; docker info --format '{{.ServerVersion}} {{.Driver}}'; docker buildx version; skopeo --version; gh --version | head -1; rustc --version; which clippy-driver cargo-clippy; nproc; free -g | sed -n 2p
+        env:
+          GH_TOKEN: ${{ github.token }}
+  version:
+    name: Version
+    permissions:
+      contents: write
+    uses: $/.github/workflows/version.yml
+  image:
+    name: Image
+    permissions:
+      contents: read
+    uses: $/.github/workflows/image.yml
+  check:
+    name: Image check
+    needs: image
+    permissions:
+      contents: read
+    uses: $/.github/workflows/image-check.yml
+  publish:
+    name: Publish
+    needs: [version, image]
+    permissions:
+      contents: write
+      packages: write
+    uses: $/.github/workflows/publish.yml
+    with:
+      version: ${{ needs.version.outputs.version }}

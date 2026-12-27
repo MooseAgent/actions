@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# build-image release|check: builds Dockerfile here as local image `app`.
+# release  what gets published: every dependency compiled from source.
+# check    for pull requests: starts from $CACHE if there, no link-time optimization. Never published.
+set -euo pipefail
+args=()
+if [ "$1" = check ]; then
+  args+=(--build-arg CARGO_PROFILE_RELEASE_LTO=off --build-arg CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16)
+  [ ! -d "$CACHE" ] || args+=(--build-context "cache=$CACHE")
+fi
+version=$(version)
+docker buildx build --progress plain --provenance=false --tag app \
+  --build-arg "BUILD_VERSION=$version" \
+  --label "org.opencontainers.image.version=$version" \
+  --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+  --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+  "${args[@]}" .
