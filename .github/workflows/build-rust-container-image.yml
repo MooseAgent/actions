@@ -18,7 +18,7 @@ cache-mode: none
 
 env:
   CACHE: /tmp/build-cache
-  BUILD: ${{ github.event_name == 'push' && 'release' || 'check' }}
+  BUILD: check
 
 jobs:
   image:
@@ -71,7 +71,7 @@ jobs:
 
   dependencies:
     name: Dependency cache (${{ matrix.build }}, ${{ matrix.arch }})
-    if: github.event_name == 'push'
+    if: false
     # Cache is only speed: failure here must not stop release.
     continue-on-error: true
     runs-on: ${{ matrix.runner }}
