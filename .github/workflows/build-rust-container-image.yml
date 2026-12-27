@@ -18,7 +18,7 @@ cache-mode: none
 
 env:
   CACHE: /tmp/build-cache
-  BUILD: check
+  BUILD: ${{ github.event_name == 'push' && 'release' || 'check' }}
 
 jobs:
   image:
@@ -44,6 +44,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          repository: MooseAgent/Lynx
+          ref: try
       - name: Set up scripts
         uses: $/setup-scripts
       - name: Restore dependency cache
@@ -71,7 +73,7 @@ jobs:
 
   dependencies:
     name: Dependency cache (${{ matrix.build }}, ${{ matrix.arch }})
-    if: false
+    if: github.event_name == 'push'
     # Cache is only speed: failure here must not stop release.
     continue-on-error: true
     runs-on: ${{ matrix.runner }}
@@ -92,6 +94,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          repository: MooseAgent/Lynx
+          ref: try
       # Not there: compile everything, else old versions pile up in it.
       - name: Look up dependency cache
         id: cache
