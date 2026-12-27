@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# create-github-release <version> <file>...: pre-release for Git tag v<version>, which must exist.
+# Notes start at last full release: still right on the day this one is promoted.
+set -euo pipefail
+version=$1; shift
+if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released."; exit; fi
+last=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[].tagName')
+# No --target: GitHub refuses it once main has other workflow files.
+gh release create "v$version" --verify-tag --prerelease --title "v$version" \
+  --notes "Container image: \`$IMAGE:$version\`" --generate-notes ${last:+--notes-start-tag "$last"} "$@"

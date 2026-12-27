@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# print-version: version of checked-out commit, 0.4.14-20261226-1a2b3c4.
+# Number from Cargo.toml, commit day in UTC, commit hash. Same commit = same version.
+set -euo pipefail
+number=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+[[ $number =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Cargo.toml: version must be x.y.z, found \"$number\"" >&2; exit 1; }
+read -r day commit < <(TZ=UTC git log -1 --date=format-local:%Y%m%d --format='%cd %H')
+echo "$number-$day-${commit:0:7}"

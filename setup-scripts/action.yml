@@ -1,0 +1,9 @@
+name: Set up scripts
+description: Add the scripts of this folder to PATH, and set IMAGE to the repository's container image on GHCR.
+runs:
+  using: composite
+  steps:
+    - run: |
+        echo "$GITHUB_ACTION_PATH" >> "$GITHUB_PATH"
+        echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      shell: bash

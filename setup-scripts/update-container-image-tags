@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""update-container-image-tags: points tags of $IMAGE at versions on Releases page.
+
+latest = newest version. x.y.z, x.y, x, stable = highest full release they cover, full = not marked pre-release.
+Reads whole page, nothing else: order of clicks and runs cannot matter.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+VERSION = re.compile(r"v((\d+)\.(\d+)\.(\d+)-\d{8}-[0-9a-f]{7})")
+
+
+def tags(releases):
+    """Tag to version. Tag that covers no full release is absent: it stays where it is."""
+    found = []
+    for release in releases:
+        match = VERSION.fullmatch(release["tag_name"])
+        if match and not release["draft"]:
+            version, *number = match.groups()
+            # created_at = time of commit
+            found.append((tuple(map(int, number)), release["created_at"], version, not release["prerelease"]))
+    if not found:
+        return {}
+    result = {"latest": max(found, key=lambda entry: entry[1:3])[2]}
+    for (x, y, z), _, version, full in sorted(found):  # last one wins
+        if full:
+            result |= dict.fromkeys((f"{x}.{y}.{z}", f"{x}.{y}", f"{x}", "stable"), version)
+    return result
+
+
+def run(*command):
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def digest(reference):
+    result = subprocess.run(
+        ["docker", "buildx", "imagetools", "inspect", "--format", "{{.Manifest.Digest}}", reference],
+        capture_output=True, text=True,
+    )
+    if result.returncode and "not found" not in result.stderr:
+        sys.exit(result.stderr)
+    return result.stdout.strip()
+
+
+def main():
+    image = os.environ["IMAGE"]
+    pages = json.loads(run("gh", "api", "--paginate", "--slurp", "repos/{owner}/{repo}/releases?per_page=100"))
+    wanted = tags([release for page in pages for release in page])
+    digests = {version: digest(f"{image}:{version}") for version in set(wanted.values())}
+    if missing := [version for version, found in digests.items() if not found]:
+        sys.exit(f"No image exists for {', '.join(missing)}, so no tag was changed.")
+    for version in digests:
+        moved = []
+        for tag in (tag for tag, of in wanted.items() if of == version):
+            if digest(f"{image}:{tag}") == digests[version]:
+                print(f"{tag:12} {version}")
+            else:
+                print(f"{tag:12} {version} (changed)")
+                moved += ["-t", f"{image}:{tag}"]
+        if moved:
+            run("docker", "buildx", "imagetools", "create", "--progress", "none", *moved, f"{image}:{version}")
+
+
+if __name__ == "__main__":
+    main()

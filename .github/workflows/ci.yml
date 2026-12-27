@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Scripts
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run ShellCheck
+        run: grep -lrE '^#!/usr/bin/env bash' setup-scripts tests | xargs shellcheck
+      - name: Test the rule for image tags
+        run: python3 tests/container_image_tags_test.py
+      - name: Publish to a local registry
+        run: tests/publish.sh
+
+  build:
+    name: Sample project
+    permissions:
+      contents: read
+    uses: $/.github/workflows/build-rust-container-image.yml
+    with:
+      path: tests/app

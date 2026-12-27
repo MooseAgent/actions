@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# export-container-image <dir>: writes local image `app` as image.tar, its binary as <name>-linux-<arch>.
+set -euo pipefail
+mkdir -p "$1"
+binary=$(docker image inspect --format '{{index .Config.Entrypoint 0}}' app)
+arch=$(docker image inspect --format '{{.Architecture}}' app)
+docker save app --output "$1/image.tar"
+docker cp "$(docker create app)":"$binary" "$1/${binary#/}-linux-$arch"

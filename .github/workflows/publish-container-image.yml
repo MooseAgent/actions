@@ -1,0 +1,67 @@
+name: Publish container image
+
+# Publishes images and binaries of build-rust-container-image, after all checks passed.
+# Rights to write, so runs nothing from project: images and binaries are data here.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to publish, from create-version-tag.
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  image:
+    name: Image
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Download images
+        uses: actions/download-artifact@v8
+        with:
+          pattern: container-image-*
+      - name: Set up scripts
+        uses: $/setup-scripts
+      - name: Log in to GitHub Container Registry
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Push container image
+        run: push-container-image "$VERSION"
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+
+  release:
+    name: GitHub release
+    needs: image
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download binaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: container-image-*
+      - name: Set up scripts
+        uses: $/setup-scripts
+      - name: Create GitHub release
+        run: create-github-release "$VERSION" container-image-*/*-linux-*
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+
+  tags:
+    name: Image tags
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+    uses: $/.github/workflows/update-container-image-tags.yml

@@ -1,0 +1,41 @@
+name: Create version tag
+
+# First job of every push to main: gives commit its version, as Git tag.
+# First, because GitHub lets token tag a commit only while it is newest, or main has same workflow files.
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: Version of the commit, such as 0.4.14-20261226-1a2b3c4.
+        value: ${{ jobs.tag.outputs.version }}
+
+permissions: {}
+
+jobs:
+  tag:
+    name: Git tag
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up scripts
+        uses: $/setup-scripts
+      - name: Determine version
+        id: version
+        run: echo "version=$(print-version)" >> "$GITHUB_OUTPUT"
+      - name: Create Git tag
+        # Tag holds commit hash: existing one is from earlier attempt of this run.
+        run: |
+          gh api "repos/{owner}/{repo}/git/ref/tags/v$VERSION" --silent ||
+            gh api "repos/{owner}/{repo}/git/refs" --silent -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA"
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}

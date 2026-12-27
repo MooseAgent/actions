@@ -1,0 +1,102 @@
+name: Build Rust container image
+
+# Push to main: release build, compiled from source, reads no cache.
+# Anything else: check build, starts from dependencies that main compiled. Never published.
+# Project brings Dockerfile (stage build-cache, its build arguments) and .github/smoke-test.sh: README.md.
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: Directory of the project.
+        default: .
+        type: string
+
+permissions: {}
+
+env:
+  CACHE: /tmp/build-cache
+
+jobs:
+  image:
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.path }}
+    strategy:
+      fail-fast: false
+      matrix: &platforms
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up scripts
+        uses: $/setup-scripts
+      - name: Restore dependency cache
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CACHE }}
+          key: &key container-image-${{ matrix.arch }}-${{ hashFiles('**/Dockerfile', '**/Cargo.lock', '**/Cargo.toml', '**/rust-toolchain.toml') }}
+      - name: Build container image
+        run: build-container-image ${{ github.event_name == 'push' && 'release' || 'check' }}
+      - name: Run smoke test
+        run: .github/smoke-test.sh app
+      - name: Export image and binary
+        run: export-container-image container-image
+      - name: Upload image and binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: container-image-${{ matrix.arch }}
+          path: ${{ inputs.path }}/container-image
+          retention-days: 1
+          compression-level: 0
+
+  dependencies:
+    name: Dependency cache (${{ matrix.arch }})
+    if: github.event_name == 'push'
+    # Cache is only speed: failure here must not stop release.
+    continue-on-error: true
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ inputs.path }}
+    strategy:
+      matrix: *platforms
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Look up dependency cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CACHE }}
+          key: *key
+          lookup-only: true
+      - name: Set up scripts
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: $/setup-scripts
+      - name: Compile dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          build-container-image check
+          export-build-cache
+      - name: Save dependency cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CACHE }}
+          key: *key
