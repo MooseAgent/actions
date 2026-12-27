@@ -47,6 +47,8 @@ jobs:
         with:
           path: ${{ env.CACHE }}
           key: &key container-image-${{ matrix.arch }}-${{ hashFiles('**/Dockerfile', '**/Cargo.lock', '**/Cargo.toml', '**/rust-toolchain.toml') }}
+          # Other dependencies: Cargo takes what still fits from last cache, compiles the rest.
+          restore-keys: container-image-${{ matrix.arch }}-
       - name: Build container image
         run: build-container-image ${{ 'check' }}
       - name: Check version
